@@ -51,6 +51,9 @@ const favoritesImportInput = document.getElementById('favoritesImportInput');
 const helpOverlay = document.getElementById('helpOverlay');
 const helpCloseButton = document.getElementById('helpCloseButton');
 const helpMuteSettingButton = document.getElementById('helpMuteSettingButton');
+const helpAnimationSettingButton = document.getElementById(
+  'helpAnimationSettingButton',
+);
 const helpInspectorSettingButton = document.getElementById(
   'helpInspectorSettingButton',
 );
@@ -314,7 +317,7 @@ function serializeSharedColorAdjustments(adjustmentsMap = colorAdjustments) {
   return segments.join(',');
 }
 
-function readSeedStateFromUrl() {
+function readSeedStateFromUrl(defaultAnimationEnabled = DEFAULT_HEAD_BOB_ENABLED) {
   const params = new URLSearchParams(window.location.search);
   const sharedState = createDefaultShareState();
 
@@ -329,9 +332,12 @@ function readSeedStateFromUrl() {
     params.get('cr'),
     DEFAULT_TERMINAL_MODE_ENABLED,
   );
+  // Seeded links keep their original animation default when pu is omitted.
   sharedState.headBobEnabled = parseSharedBooleanParam(
     params.get('pu'),
-    DEFAULT_HEAD_BOB_ENABLED,
+    parseSeedParam(params.get('shape')) == null
+      ? defaultAnimationEnabled
+      : DEFAULT_HEAD_BOB_ENABLED,
   );
   sharedState.globalColorInvert = parseSharedBooleanParam(
     params.get('iv'),
@@ -863,6 +869,10 @@ function loadUserSettings() {
     return {
       cryMuted:
         typeof parsed.cryMuted === 'boolean' ? parsed.cryMuted : undefined,
+      animationDefaultOff:
+        typeof parsed.animationDefaultOff === 'boolean'
+          ? parsed.animationDefaultOff
+          : undefined,
       inspectorDefaultOpen:
         typeof parsed.inspectorDefaultOpen === 'boolean'
           ? parsed.inspectorDefaultOpen
@@ -879,6 +889,7 @@ function persistUserSettings() {
       USER_SETTINGS_STORAGE_KEY,
       JSON.stringify({
         cryMuted,
+        animationDefaultOff,
         inspectorDefaultOpen,
       }),
     );
@@ -1102,8 +1113,8 @@ async function copyTextToClipboard(text) {
   }
 }
 
-const initialUrlState = readSeedStateFromUrl();
 const userSettings = loadUserSettings();
+const initialUrlState = readSeedStateFromUrl(!userSettings.animationDefaultOff);
 
 shareButton.dataset.defaultContent = COPY_ICON_SVG;
 downloadButton.dataset.defaultContent = DOWNLOAD_ICON_SVG;
@@ -1121,6 +1132,7 @@ let colorAdjustments =
   createDefaultColorAdjustments();
 let globalColorInvert = Boolean(initialUrlState.globalColorInvert);
 let symmetricAttributes = { ...initialUrlState.symmetricAttributes };
+let animationDefaultOff = userSettings.animationDefaultOff ?? false;
 let headBobEnabled = initialUrlState.headBobEnabled;
 let inspectorView = 'shape';
 let animationAttributes = Object.fromEntries(
@@ -1331,6 +1343,7 @@ function syncPresentationButtons() {
     Object.values(animationAttributes).every(Boolean),
   );
   helpMuteSettingButton.checked = cryMuted;
+  helpAnimationSettingButton.checked = animationDefaultOff;
   helpInspectorSettingButton.checked = inspectorDefaultOpen;
   terminalModeButton.classList.toggle('isOn', terminalModeEnabled);
   invertColorButton.classList.toggle('isOn', globalColorInvert);
@@ -2931,8 +2944,13 @@ function spawnGlytchling() {
   enabledAttributes = { ...DEFAULT_ENABLED_ATTRIBUTES };
   flippedAttributes = { ...DEFAULT_FLIPPED_ATTRIBUTES };
   symmetricAttributes = { ...DEFAULT_SYMMETRIC_ATTRIBUTES };
-  animationAttributes = { ...DEFAULT_ANIMATION_ATTRIBUTES };
-  headBobEnabled = DEFAULT_HEAD_BOB_ENABLED;
+  headBobEnabled = !animationDefaultOff;
+  animationAttributes = Object.fromEntries(
+    Object.keys(DEFAULT_ANIMATION_ATTRIBUTES).map((part) => [
+      part,
+      headBobEnabled,
+    ]),
+  );
   terminalModeEnabled = DEFAULT_TERMINAL_MODE_ENABLED;
   resetColorEdits();
   glytchling = applyResolvedName(
@@ -3338,6 +3356,11 @@ headBobButton.addEventListener('click', () => {
 });
 helpMuteSettingButton.addEventListener('change', () => {
   cryMuted = helpMuteSettingButton.checked;
+  persistUserSettings();
+  syncPresentationButtons();
+});
+helpAnimationSettingButton.addEventListener('change', () => {
+  animationDefaultOff = helpAnimationSettingButton.checked;
   persistUserSettings();
   syncPresentationButtons();
 });

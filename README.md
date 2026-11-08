@@ -86,6 +86,7 @@ shared color edits.
 ### User Settings
 
 - `Mute Audio On Glytchling Generation`: saved user setting for automatic cry playback on spawn/load
+- `Disable Animation On New Spawns`: saved user setting for starting new spawns and the initial specimen with animation off; unchecked by default. Explicit animation states in shared links and saved specimens take precedence.
 - `Enable Inspector Panel On Start`: saved user setting for whether the Inspector opens on refresh
 - `View Glytchling Fullscreen`: Enable Fullscreen display. Clicking anywhere or pressing Esc will exit fullscreen
 
